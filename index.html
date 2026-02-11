@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم المشرفين - BLACK STORE</title>
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Admin Login (First Time) -->
+    <div id="adminLogin" class="admin-login">
+        <div class="login-container">
+            <div class="login-header">
+                <div class="logo">
+                    <i class="fas fa-crown"></i>
+                    <h1>BLACK <span>ADMIN</span></h1>
+                </div>
+                <p>لوحة تحكم المشرفين</p>
+            </div>
+            <div class="login-form">
+                <h2>تسجيل دخول المشرف</h2>
+                <div class="form-group">
+                    <label for="adminUsername"><i class="fas fa-user-shield"></i> اسم المستخدم</label>
+                    <input type="text" id="adminUsername" placeholder="أدخل اسم المستخدم">
+                </div>
+                <div class="form-group">
+                    <label for="adminPassword"><i class="fas fa-key"></i> كلمة المرور</label>
+                    <input type="password" id="adminPassword" placeholder="أدخل كلمة المرور">
+                </div>
+                <button class="login-btn" onclick="adminLogin()">
+                    <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                </button>
+                <div class="login-note">
+                    <i class="fas fa-info-circle"></i>
+                    <p>يجب أن يكون لديك صلاحيات مشرف للدخول إلى هذه اللوحة</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Admin Dashboard (Hidden Initially) -->
+    <div id="adminDashboard" class="admin-dashboard" style="display: none;">
+        <!-- Header -->
+        <header class="admin-header">
+            <div class="header-left">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i class="fas fa-gamepad"></i>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BLACK STORE</h1>
+                        <p>لوحة تحكم المشرفين</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <i class="fas fa-wallet"></i>
+                        <span>الإيرادات اليوم</span>
+                        <span class="stat-value" id="todayRevenue">0 ج.س</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>الطلبات النشطة</span>
+                        <span class="stat-value" id="pendingOrders">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-users"></i>
+                        <span>المستخدمون الجدد</span>
+                        <span class="stat-value" id="todayUsers">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <i class="fas fa-headset"></i>
+                        <span>تذاكر الدعم</span>
+                        <span class="stat-value" id="supportTickets">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div class="admin-info">
+                    <div class="admin-avatar">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=6366f1&color=fff" alt="المشرف">
+                    </div>
+                    <div class="admin-details">
+                        <h3 id="adminName">المشرف</h3>
+                        <p id="adminRole">المشرف الرئيسي</p>
+                    </div>
+                    <div class="time-display">
+                        <i class="far fa-clock"></i>
+                        <span id="currentTime">00:00:00</span>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <button class="notification-btn" id="notificationBtn">
+                        <i class="far fa-bell"></i>
+                        <span class="notification-badge" id="notificationCount">0</span>
+                    </button>
+                    <button class="logout-btn" onclick="adminLogout()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>تسجيل الخروج</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Bar -->
+        <nav class="admin-nav">
+            <div class="nav-container">
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="#" class="nav-link active" data-section="dashboard"><i class="fas fa-chart-line"></i> <span>الاحصائيات</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="users"><i class="fas fa-users"></i> <span>المستخدمين</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="balance-orders"><i class="fas fa-wallet"></i> <span>طلبات المحفظة</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="game-orders"><i class="fas fa-gamepad"></i> <span>طلبات الألعاب</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="products"><i class="fas fa-box"></i> <span>المنتجات</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="notifications"><i class="fas fa-bell"></i> <span>الإشعارات</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="support"><i class="fas fa-headset"></i> <span>الدعم الفني</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="p2p"><i class="fas fa-exchange-alt"></i> <span>P2P</span></a></li>
+                    <li><a href="#" class="nav-link" data-section="settings"><i class="fas fa-cog"></i> <span>الإعدادات</span></a></li>
+                </ul>
+                
+                <div class="nav-indicator" id="navIndicator"></div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="admin-main">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="content-section active">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-line"></i> لوحة التحكم الرئيسية</h2>
+                    <div class="section-actions">
+                        <div class="date-filter">
+                            <select id="dateFilter">
+                                <option value="today">اليوم</option>
+                                <option value="week">هذا الأسبوع</option>
+                                <option value="month">هذا الشهر</option>
+                                <option value="year">هذه السنة</option>
+                            </select>
+                        </div>
+                        <button class="btn-primary" onclick="refreshDashboard()">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>الإيرادات الكلية</h3>
+                            <p class="stat-number" id="totalRevenue">0 <span>ج.س</span></p>
+                            <p class="stat-change" id="revenueChange">
+                                <i class="fas fa-arrow-up"></i> <span id="revenuePercent">0%</span> زيادة
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <i class="fas fa-shopping-cart"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>إجمالي الطلبات</h3>
+                            <p class="stat-number" id="totalOrders">0 <span>طلب</span></p>
+                            <p class="stat-change" id="ordersChange">
+                                <i class="fas fa-arrow-up"></i> <span id="ordersPercent">0%</span> زيادة
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>المستخدمون المسجلون</h3>
+                            <p class="stat-number" id="totalUsers">0 <span>مستخدم</span></p>
+                            <p class="stat-change" id="usersChange">
+                                <i class="fas fa-arrow-up"></i> <span id="usersPercent">0%</span> زيادة
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3>الطلبات المكتملة</h3>
+                            <p class="stat-number" id="completedOrders">0 <span>طلب</span></p>
+                            <p class="stat-change" id="completedChange">
+                                <i class="fas fa-arrow-up"></i> <span id="completedPercent">0%</span> زيادة
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-charts">
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3>الإيرادات الشهرية</h3>
+                            <div class="chart-legend">
+                                <span><i class="fas fa-circle" style="color: #667eea;"></i> هذا العام</span>
+                                <span><i class="fas fa-circle" style="color: #f093fb;"></i> العام الماضي</span>
+                            </div>
+                        </div>
+                        <div class="chart-placeholder">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="chart-header">
+                            <h3>أكثر الألعاب طلباً</h3>
+                            <button class="btn-sm" onclick="loadPopularGames()">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </div>
+                        <div class="popular-games" id="popularGames">
+                            <div class="loading-games">
+                                <div class="spinner"></div>
+                                <p>جاري تحميل البيانات...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="recent-activity">
+                    <div class="activity-header">
+                        <h3>آخر النشاطات</h3>
+                        <button class="btn-view-all" onclick="showAllActivity()">عرض الكل</button>
+                    </div>
+                    <div class="activity-list" id="activityList">
+                        <div class="loading-activity">
+                            <div class="spinner"></div>
+                            <p>جاري تحميل النشاطات...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-users"></i> إدارة المستخدمين</h2>
+                    <div class="section-actions">
+                        <div class="search-box">
+                            <input type="text" id="userSearch" placeholder="ابحث عن مستخدم...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <button class="btn-secondary" onclick="exportUsers()">
+                            <i class="fas fa-download"></i> تصدير البيانات
+                        </button>
+                        <button class="btn-primary" onclick="showAddUserModal()">
+                            <i class="fas fa-user-plus"></i> إضافة مستخدم
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filters-row">
+                    <div class="filter-group">
+                        <span>التصنيف:</span>
+                        <select id="userFilter">
+                            <option value="all">جميع المستخدمين</option>
+                            <option value="active">نشطون</option>
+                            <option value="inactive">غير نشطون</option>
+                            <option value="vip">مستخدمين VIP</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span>من:</span>
+                        <input type="date" id="userDateFrom">
+                    </div>
+                    <div class="filter-group">
+                        <span>إلى:</span>
+                        <input type="date" id="userDateTo">
+                    </div>
+                    <div class="filter-group">
+                        <span>الرصيد:</span>
+                        <select id="userBalanceFilter">
+                            <option value="all">جميع الأرصدة</option>
+                            <option value="1000">أكثر من 1000 ج.س</option>
+                            <option value="5000">أكثر من 5000 ج.س</option>
+                            <option value="10000">أكثر من 10000 ج.س</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-loading" id="usersLoading">
+                        <div class="spinner"></div>
+                        <p>جاري تحميل بيانات المستخدمين...</p>
+                    </div>
+                    <table class="data-table" id="usersTable" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox" id="selectAllUsers"></th>
+                                <th>المستخدم</th>
+                                <th>رقم الهاتف</th>
+                                <th>الحالة</th>
+                                <th>رصيد المحفظة</th>
+                                <th>إجمالي المشتريات</th>
+                                <th>تاريخ التسجيل</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <!-- Users will be loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <div class="pagination">
+                        <button class="pagination-btn" onclick="prevUsersPage()"><i class="fas fa-chevron-right"></i></button>
+                        <span class="pagination-page" id="usersPageInfo">الصفحة 1 من 1</span>
+                        <button class="pagination-btn" onclick="nextUsersPage()"><i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="table-info">
+                        <span id="usersTableInfo">عرض 0 من 0 مستخدم</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Balance Orders Section -->
+            <section id="balance-orders" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-wallet"></i> طلبات شحن المحفظة</h2>
+                    <div class="section-actions">
+                        <div class="search-box">
+                            <input type="text" id="balanceSearch" placeholder="ابحث برقم الطلب أو الهاتف...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <button class="btn-primary" onclick="refreshBalanceOrders()">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+
+                <div class="orders-tabs">
+                    <button class="order-tab active" data-status="all">الكل <span class="tab-count" id="allCount">0</span></button>
+                    <button class="order-tab" data-status="pending">قيد الانتظار <span class="tab-count" id="pendingCount">0</span></button>
+                    <button class="order-tab" data-status="processing">قيد المعالجة <span class="tab-count" id="processingCount">0</span></button>
+                    <button class="order-tab" data-status="completed">مكتملة <span class="tab-count" id="completedCount">0</span></button>
+                    <button class="order-tab" data-status="cancelled">ملغية <span class="tab-count" id="cancelledCount">0</span></button>
+                </div>
+
+                <div class="orders-grid" id="balanceOrdersGrid">
+                    <div class="loading-orders">
+                        <div class="spinner"></div>
+                        <p>جاري تحميل الطلبات...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Game Orders Section -->
+            <section id="game-orders" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-gamepad"></i> طلبات شحن الألعاب</h2>
+                    <div class="section-actions">
+                        <div class="search-box">
+                            <input type="text" id="gameOrdersSearch" placeholder="ابحث بلعبة أو مستخدم...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <div class="date-filter">
+                            <select id="gameOrdersFilter">
+                                <option value="all">جميع الطلبات</option>
+                                <option value="today">طلبات اليوم</option>
+                                <option value="week">طلبات الأسبوع</option>
+                                <option value="month">طلبات الشهر</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="orders-tabs">
+                    <button class="order-tab active" data-status="all">الكل <span class="tab-count" id="gameAllCount">0</span></button>
+                    <button class="order-tab" data-status="pending">قيد الانتظار <span class="tab-count" id="gamePendingCount">0</span></button>
+                    <button class="order-tab" data-status="processing">قيد المعالجة <span class="tab-count" id="gameProcessingCount">0</span></button>
+                    <button class="order-tab" data-status="completed">مكتملة <span class="tab-count" id="gameCompletedCount">0</span></button>
+                </div>
+
+                <div class="table-container">
+                    <div class="table-loading" id="gameOrdersLoading">
+                        <div class="spinner"></div>
+                        <p>جاري تحميل الطلبات...</p>
+                    </div>
+                    <table class="data-table" id="gameOrdersTable" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th>رقم الطلب</th>
+                                <th>اللعبة</th>
+                                <th>الباقة</th>
+                                <th>المستخدم</th>
+                                <th>المبلغ</th>
+                                <th>الحالة</th>
+                                <th>التاريخ</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gameOrdersTableBody">
+                            <!-- Game orders will be loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    <div class="pagination">
+                        <button class="pagination-btn" onclick="prevGameOrdersPage()"><i class="fas fa-chevron-right"></i></button>
+                        <span class="pagination-page" id="gameOrdersPageInfo">الصفحة 1 من 1</span>
+                        <button class="pagination-btn" onclick="nextGameOrdersPage()"><i class="fas fa-chevron-left"></i></button>
+                    </div>
+                    <div class="table-info">
+                        <span id="gameOrdersTableInfo">عرض 0 من 0 طلب</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Products Section -->
+            <section id="products" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-box"></i> إدارة المنتجات</h2>
+                    <div class="section-actions">
+                        <button class="btn-primary" onclick="showAddProductModal()">
+                            <i class="fas fa-plus"></i> إضافة لعبة
+                        </button>
+                        <button class="btn-secondary" onclick="refreshProducts()">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filters-row">
+                    <div class="filter-group">
+                        <span>التصنيف:</span>
+                        <select id="productCategory">
+                            <option value="all">جميع الألعاب</option>
+                            <option value="popular">الأكثر شعبية</option>
+                            <option value="new">جديد</option>
+                            <option value="mobile">ألعاب موبايل</option>
+                            <option value="pc">ألعاب PC</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span>بحث:</span>
+                        <input type="text" id="productSearch" placeholder="ابحث عن لعبة...">
+                    </div>
+                </div>
+
+                <div class="products-grid" id="productsGrid">
+                    <div class="loading-products">
+                        <div class="spinner"></div>
+                        <p>جاري تحميل المنتجات...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Notifications Section -->
+            <section id="notifications" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-bell"></i> الإشعارات والتنبيهات</h2>
+                    <div class="section-actions">
+                        <button class="btn-primary" onclick="showSendNotificationModal()">
+                            <i class="fas fa-paper-plane"></i> إرسال إشعار
+                        </button>
+                        <button class="btn-secondary" onclick="markAllNotificationsAsRead()">
+                            <i class="fas fa-check-double"></i> وضع الكل كمقروء
+                        </button>
+                    </div>
+                </div>
+
+                <div class="notifications-container">
+                    <div class="notifications-tabs">
+                        <button class="notification-tab active" data-type="all">جميع الإشعارات</button>
+                        <button class="notification-tab" data-type="system">إشعارات النظام</button>
+                        <button class="notification-tab" data-type="users">إشعارات المستخدمين</button>
+                        <button class="notification-tab" data-type="orders">إشعارات الطلبات</button>
+                    </div>
+
+                    <div class="notifications-list" id="notificationsList">
+                        <div class="loading-notifications">
+                            <div class="spinner"></div>
+                            <p>جاري تحميل الإشعارات...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Support Section -->
+            <section id="support" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-headset"></i> مركز الدعم الفني</h2>
+                    <div class="section-actions">
+                        <button class="btn-primary" onclick="loadActiveChats()">
+                            <i class="fas fa-sync-alt"></i> تحديث
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="support-container">
+                    <!-- تبويبات المحادثات -->
+                    <div class="support-tabs" id="supportTabs">
+                        <button class="support-tab active" data-type="waiting">
+                            <i class="fas fa-clock"></i>
+                            <span>قيد الانتظار</span>
+                            <span class="tab-badge" id="waitingChatsCount">0</span>
+                        </button>
+                        <button class="support-tab" data-type="active">
+                            <i class="fas fa-comments"></i>
+                            <span>النشطة</span>
+                            <span class="tab-badge" id="activeChatsCount">0</span>
+                        </button>
+                        <button class="support-tab" data-type="closed">
+                            <i class="fas fa-times-circle"></i>
+                            <span>المغلقة</span>
+                            <span class="tab-badge" id="closedChatsCount">0</span>
+                        </button>
+                    </div>
+                    
+                    <div class="support-content">
+                        <!-- قائمة المحادثات -->
+                        <div class="tickets-list" id="ticketsList">
+                            <div class="loading-tickets">
+                                <div class="spinner"></div>
+                                <p>جاري تحميل المحادثات...</p>
+                            </div>
+                        </div>
+                        
+                        <!-- نافذة المحادثة -->
+                        <div class="chat-container" id="chatContainer" style="display: none;">
+                            <div class="chat-header">
+                                <div class="chat-user-info">
+                                    <div class="user-avatar">
+                                        <img id="chatUserAvatar" src="https://ui-avatars.com/api/?name=User&background=6366f1&color=fff" alt="المستخدم">
+                                    </div>
+                                    <div>
+                                        <h4 id="chatUserName">المستخدم</h4>
+                                        <p id="chatUserStatus" class="status-waiting">في انتظار المشرف...</p>
+                                    </div>
+                                </div>
+                                <div class="chat-actions">
+                                    <button class="chat-action-btn" onclick="toggleChatFullscreen()" title="ملء الشاشة">
+                                        <i class="fas fa-expand"></i>
+                                    </button>
+                                    <button class="chat-action-btn" onclick="transferChat()" title="نقل المحادثة">
+                                        <i class="fas fa-exchange-alt"></i>
+                                    </button>
+                                    <button class="chat-action-btn end-chat-btn" onclick="closeChat()" title="إنهاء المحادثة">
+                                        <i class="fas fa-power-off"></i>
+                                    </button>
+                                    <button class="chat-action-btn close-chat" onclick="closeChatUI()" title="إغلاق النافذة">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="chat-messages" id="chatMessages">
+                                <div class="no-messages">
+                                    <i class="fas fa-comment-slash"></i>
+                                    <p>لا توجد رسائل في هذه المحادثة</p>
+                                </div>
+                            </div>
+                            
+                            <div class="chat-input-area">
+                                <div class="chat-input-container">
+                                    <input type="text" id="chatMessageInput" placeholder="اكتب رسالتك هنا..." disabled>
+                                    <button id="sendMessageBtn" onclick="sendSupportMessage()" disabled>
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                                <div class="chat-info">
+                                    <span>اضغط Enter لإرسال الرسالة</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- P2P Section -->
+<section id="p2p" class="content-section">
+    <div class="section-header">
+        <h2><i class="fas fa-exchange-alt"></i> إدارة نظام الوساطة (P2P)</h2>
+        <div class="section-actions">
+            <button class="btn-primary" onclick="loadP2PData()">
+                <i class="fas fa-sync-alt"></i> تحديث
+            </button>
+            <button class="btn-secondary" onclick="exportP2PData()">
+                <i class="fas fa-download"></i> تصدير البيانات
+            </button>
+        </div>
+    </div>
+    
+    <!-- P2P Stats Overview -->
+    <div class="p2p-stats-overview">
+        <div class="p2p-stat-card">
+            <div class="p2p-stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="p2p-stat-content">
+                <h3>إجمالي حجم الصفقات</h3>
+                <p class="p2p-stat-number" id="totalP2PVolume">0 <span>ج.س</span></p>
+                <p class="p2p-stat-desc">إجمالي قيمة الصفقات المكتملة</p>
+            </div>
+        </div>
+        
+        <div class="p2p-stat-card">
+            <div class="p2p-stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <i class="fas fa-handshake"></i>
+            </div>
+            <div class="p2p-stat-content">
+                <h3>الصفقات النشطة</h3>
+                <p class="p2p-stat-number" id="activeP2PDeals">0 <span>صفقة</span></p>
+                <p class="p2p-stat-desc">الصفقات قيد التنفيذ</p>
+            </div>
+        </div>
+        
+        <div class="p2p-stat-card">
+            <div class="p2p-stat-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="p2p-stat-content">
+                <h3>البائعون النشطون</h3>
+                <p class="p2p-stat-number" id="activeSellers">0 <span>بائع</span></p>
+                <p class="p2p-stat-desc">يقدمون إعلانات نشطة</p>
+            </div>
+        </div>
+        
+        <div class="p2p-stat-card">
+            <div class="p2p-stat-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="p2p-stat-content">
+                <h3>إيرادات المنصة</h3>
+                <p class="p2p-stat-number" id="platformRevenue">0 <span>ج.س</span></p>
+                <p class="p2p-stat-desc">من عمولات الصفقات (4%)</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- P2P Tabs -->
+    <div class="p2p-tabs-container">
+        <div class="p2p-tabs" id="p2pTabs">
+            <button class="p2p-tab active" data-tab="listings">
+                <i class="fas fa-list"></i> الإعلانات
+                <span class="p2p-tab-badge" id="listingsCount">0</span>
+            </button>
+            <button class="p2p-tab" data-tab="transactions">
+                <i class="fas fa-exchange-alt"></i> المعاملات
+                <span class="p2p-tab-badge" id="transactionsCount">0</span>
+            </button>
+            <button class="p2p-tab" data-tab="disputes">
+                <i class="fas fa-exclamation-triangle"></i> المشاكل
+                <span class="p2p-tab-badge" id="disputesCount">0</span>
+            </button>
+            <button class="p2p-tab" data-tab="reports">
+                <i class="fas fa-flag"></i> البلاغات
+                <span class="p2p-tab-badge" id="reportsCount">0</span>
+            </button>
+            <button class="p2p-tab" data-tab="top-sellers">
+                <i class="fas fa-trophy"></i> كبار البائعين
+            </button>
+        </div>
+        
+        <!-- P2P Content -->
+        <div class="p2p-content">
+            <!-- Listings Tab -->
+            <div class="p2p-tab-content active" id="listingsTab">
+                <div class="tab-actions">
+                    <div class="search-box">
+                        <input type="text" id="listingsSearch" placeholder="ابحث في الإعلانات...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <span>الحالة:</span>
+                        <select id="listingsStatusFilter">
+                            <option value="all">جميع الإعلانات</option>
+                            <option value="available">متاح</option>
+                            <option value="under_review">قيد الفحص</option>
+                            <option value="sold">مباع</option>
+                            <option value="suspended">موقوف</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <span>اللعبة:</span>
+                        <select id="listingsGameFilter">
+                            <option value="all">جميع الألعاب</option>
+                            <option value="pubg">PUBG</option>
+                            <option value="freefire">Free Fire</option>
+                            <option value="fortnite">Fortnite</option>
+                            <option value="cod">Call of Duty</option>
+                            <option value="genshin">Genshin Impact</option>
+                            <option value="other">أخرى</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table" id="listingsTable">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>عنوان الإعلان</th>
+                                <th>البائع</th>
+                                <th>اللعبة</th>
+                                <th>السعر</th>
+                                <th>الحالة</th>
+                                <th>تاريخ النشر</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listingsTableBody">
+                            <!-- Listings will be loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Transactions Tab -->
+            <div class="p2p-tab-content" id="transactionsTab">
+                <div class="tab-actions">
+                    <div class="search-box">
+                        <input type="text" id="transactionsSearch" placeholder="ابحث في المعاملات...">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="filter-group">
+                        <span>الحالة:</span>
+                        <select id="transactionsStatusFilter">
+                            <option value="all">جميع المعاملات</option>
+                            <option value="under_review">قيد الفحص</option>
+                            <option value="active">نشطة</option>
+                            <option value="completed">مكتملة</option>
+                            <option value="cancelled">ملغية</option>
+                            <option value="disputed">متنازع عليها</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <input type="date" id="transactionsDateFilter" placeholder="التاريخ">
+                    </div>
+                </div>
+                
+                <div class="transactions-grid" id="transactionsGrid">
+                    <!-- Transactions will be loaded dynamically -->
+                </div>
+            </div>
+            
+            <!-- Disputes Tab -->
+            <div class="p2p-tab-content" id="disputesTab">
+                <div class="disputes-stats">
+                    <div class="dispute-stat">
+                        <span class="dispute-stat-label">مفتوحة:</span>
+                        <span class="dispute-stat-value" id="openDisputes">0</span>
+                    </div>
+                    <div class="dispute-stat">
+                        <span class="dispute-stat-label">قيد المراجعة:</span>
+                        <span class="dispute-stat-value" id="reviewDisputes">0</span>
+                    </div>
+                    <div class="dispute-stat">
+                        <span class="dispute-stat-label">تم حلها:</span>
+                        <span class="dispute-stat-value" id="resolvedDisputes">0</span>
+                    </div>
+                </div>
+                
+                <div class="disputes-list" id="disputesList">
+                    <!-- Disputes will be loaded dynamically -->
+                </div>
+            </div>
+            
+            <!-- Reports Tab -->
+            <div class="p2p-tab-content" id="reportsTab">
+                <div class="reports-filters">
+                    <button class="filter-btn active" data-type="all">الكل</button>
+                    <button class="filter-btn" data-type="fraud">احتيال</button>
+                    <button class="filter-btn" data-type="scam">نصب</button>
+                    <button class="filter-btn" data-type="fake_account">حساب مزيف</button>
+                    <button class="filter-btn" data-type="inappropriate_content">محتوى غير لائق</button>
+                </div>
+                
+                <div class="reports-container" id="reportsContainer">
+                    <!-- Reports will be loaded dynamically -->
+                </div>
+            </div>
+            
+            <!-- Top Sellers Tab -->
+            <div class="p2p-tab-content" id="topSellersTab">
+                <div class="top-sellers-header">
+                    <h3>أفضل 10 بائعين حسب الصفقات الناجحة</h3>
+                    <div class="timeframe-selector">
+                        <select id="sellersTimeframe">
+                            <option value="all_time">كل الوقت</option>
+                            <option value="month">هذا الشهر</option>
+                            <option value="week">هذا الأسبوع</option>
+                            <option value="today">اليوم</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="top-sellers-list" id="topSellersList">
+                    <!-- Top sellers will be loaded dynamically -->
+                </div>
+                
+                <div class="seller-performance">
+                    <h4>أداء البائعين</h4>
+                    <div class="performance-chart">
+                        <canvas id="sellersPerformanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions-p2p">
+        <h3>إجراءات سريعة</h3>
+        <div class="quick-actions-grid">
+            <button class="quick-action-btn" onclick="approveAllListings()">
+                <i class="fas fa-check-circle"></i>
+                <span>موافقة على جميع الإعلانات</span>
+            </button>
+            <button class="quick-action-btn" onclick="suspendSuspiciousListings()">
+                <i class="fas fa-pause-circle"></i>
+                <span>تعليق الإعلانات المشبوهة</span>
+            </button>
+            <button class="quick-action-btn" onclick="resolveAllDisputes()">
+                <i class="fas fa-handshake"></i>
+                <span>حل جميع المشاكل</span>
+            </button>
+            <button class="quick-action-btn" onclick="generateP2PReport()">
+                <i class="fas fa-chart-bar"></i>
+                <span>تقرير شهري</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+  
+
+            <!-- Settings Section -->
+            <section id="settings" class="content-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-cog"></i> الإعدادات</h2>
+                    <div class="section-actions">
+                        <button class="btn-primary" onclick="saveAllSettings()">
+                            <i class="fas fa-save"></i> حفظ جميع الإعدادات
+                        </button>
+                    </div>
+                </div>
+
+                <div class="settings-container">
+                    <div class="settings-tabs">
+                        <button class="settings-tab active" data-tab="general">الإعدادات العامة</button>
+                        <button class="settings-tab" data-tab="payment">إعدادات الدفع</button>
+                        <button class="settings-tab" data-tab="admins">إدارة المشرفين</button>
+                        <button class="settings-tab" data-tab="security">الأمان</button>
+                    </div>
+
+                    <div class="settings-content">
+                        <!-- General Settings -->
+                        <div class="settings-section active" id="generalSettings">
+                            <h3><i class="fas fa-store"></i> إعدادات المتجر</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>اسم المتجر</label>
+                                    <input type="text" id="storeName" placeholder="أدخل اسم المتجر">
+                                </div>
+                                <div class="form-group">
+                                    <label>وصف المتجر</label>
+                                    <textarea id="storeDescription" placeholder="أدخل وصف المتجر" rows="3"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>رسالة الترحيب</label>
+                                    <textarea id="welcomeMessage" placeholder="رسالة ترحيب تظهر للمستخدمين" rows="3"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>البريد الإلكتروني للدعم</label>
+                                    <input type="email" id="supportEmail" placeholder="support@example.com">
+                                </div>
+                                <div class="form-group">
+                                    <label>رقم هاتف الدعم</label>
+                                    <input type="tel" id="supportPhone" placeholder="+249XXXXXXXXX">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Settings -->
+                        <div class="settings-section" id="paymentSettings">
+                            <h3><i class="fas fa-credit-card"></i> إعدادات الدفع</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>رقم حساب بنكك</label>
+                                    <input type="text" id="bankakAccount" placeholder="أدخل رقم الحساب">
+                                </div>
+                                <div class="form-group">
+                                    <label>اسم صاحب الحساب</label>
+                                    <input type="text" id="accountHolder" placeholder="أدخل اسم صاحب الحساب">
+                                </div>
+                                <div class="form-group">
+                                    <label>رقم حساب ماي كاشي</label>
+                                    <input type="text" id="mycashAccount" placeholder="أدخل رقم الحساب">
+                                </div>
+                                <div class="form-group">
+                                    <label>الحد الأدنى للشحن (ج.س)</label>
+                                    <input type="number" id="minCharge" value="100" min="50">
+                                </div>
+                                <div class="form-group">
+                                    <label>الحد الأقصى للشحن (ج.س)</label>
+                                    <input type="number" id="maxCharge" value="100000" min="1000">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Admins Management -->
+                        <div class="settings-section" id="adminsSettings">
+                            <h3><i class="fas fa-user-shield"></i> إدارة المشرفين</h3>
+                            <div class="admins-list" id="adminsList">
+                                <!-- Admins will be loaded here -->
+                            </div>
+                            <button class="btn-primary" onclick="showAddAdminModal()">
+                                <i class="fas fa-user-plus"></i> إضافة مشرف
+                            </button>
+                        </div>
+
+                        <!-- Security Settings -->
+                        <div class="settings-section" id="securitySettings">
+                            <h3><i class="fas fa-shield-alt"></i> إعدادات الأمان</h3>
+                            <div class="settings-form">
+                                <div class="form-group">
+                                    <label>تفعيل المصادقة الثنائية</label>
+                                    <label class="switch">
+                                        <input type="checkbox" id="twoFactorAuth">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="form-group">
+                                    <label>تسجيل نشاطات المشرفين</label>
+                                    <label class="switch">
+                                        <input type="checkbox" id="activityLogging" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="form-group">
+                                    <label>السماح بتسجيلات الدخول المتعددة</label>
+                                    <label class="switch">
+                                        <input type="checkbox" id="multipleLogins">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="form-group">
+                                    <label>مدة انتهاء الجلسة (دقيقة)</label>
+                                    <input type="number" id="sessionTimeout" value="30" min="5">
+                                </div>
+                                <div class="form-group">
+                                    <label>عدد محاولات تسجيل الدخول الفاشلة المسموح بها</label>
+                                    <input type="number" id="maxLoginAttempts" value="5" min="1">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Notification Panel -->
+        <div class="notification-panel" id="notificationPanel">
+            <div class="notification-header">
+                <h3><i class="fas fa-bell"></i> الإشعارات</h3>
+                <button class="close-panel" id="closeNotifications"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="notification-list" id="notificationList">
+                <!-- Notifications will be loaded dynamically -->
+            </div>
+            <div class="notification-footer">
+                <button class="btn-secondary" onclick="markAllAsRead()">وضع الكل كمقروء</button>
+                <button class="btn-primary" onclick="showAllNotifications()">عرض جميع الإشعارات</button>
+            </div>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner-large"></div>
+            <p>جاري تحميل البيانات...</p>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="modalOverlay" style="display: none;"></div>
+    
+    <!-- Add Product Modal -->
+    <div class="modal" id="addProductModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus"></i> إضافة لعبة جديدة</h3>
+                <button class="close-modal" onclick="closeModal('addProductModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addProductForm">
+                    <div class="form-group">
+                        <label>اسم اللعبة</label>
+                        <input type="text" id="gameName" required placeholder="أدخل اسم اللعبة">
+                    </div>
+                    <div class="form-group">
+                        <label>الأيقونة</label>
+                        <input type="text" id="gameIcon" required placeholder="أدخل أيقونة اللعبة (emoji)">
+                    </div>
+                    <div class="form-group">
+                        <label>التصنيف</label>
+                        <select id="gameCategory" required>
+                            <option value="">اختر التصنيف</option>
+                            <option value="popular">الأكثر شعبية</option>
+                            <option value="new">جديد</option>
+                            <option value="mobile">ألعاب موبايل</option>
+                            <option value="pc">ألعاب PC</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>اللوان الخلفية</label>
+                        <input type="color" id="gameColor" value="#6366f1">
+                    </div>
+                    <div class="form-group">
+                        <label>وصف اللعبة</label>
+                        <textarea id="gameDescription" rows="3" placeholder="أدخل وصف اللعبة"></textarea>
+                    </div>
+                    <h4>العروض المتاحة</h4>
+                    <div id="offersContainer">
+                        <div class="offer-item">
+                            <input type="text" placeholder="اسم العرض" class="offer-name">
+                            <input type="number" placeholder="السعر (ج.س)" class="offer-price">
+                            <button type="button" class="remove-offer" onclick="removeOfferFromForm(this)"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-secondary" onclick="addOffer()"><i class="fas fa-plus"></i> إضافة عرض</button>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('addProductModal')">إلغاء</button>
+                <button class="btn-primary" onclick="saveProduct()">حفظ اللعبة</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Notification Modal -->
+    <div class="modal" id="sendNotificationModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-paper-plane"></i> إرسال إشعار</h3>
+                <button class="close-modal" onclick="closeModal('sendNotificationModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="sendNotificationForm">
+                    <div class="form-group">
+                        <label>نوع الإرسال</label>
+                        <select id="notificationType" onchange="toggleNotificationType()">
+                            <option value="all">جميع المستخدمين</option>
+                            <option value="specific">مستخدم محدد</option>
+                            <option value="group">مجموعة من المستخدمين</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="specificUserGroup" style="display: none;">
+                        <label>رقم المستخدم</label>
+                        <input type="text" id="specificUserId" placeholder="أدخل ID المستخدم">
+                    </div>
+                    <div class="form-group">
+                        <label>عنوان الإشعار</label>
+                        <input type="text" id="notificationTitle" required placeholder="أدخل عنوان الإشعار">
+                    </div>
+                    <div class="form-group">
+                        <label>نص الإشعار</label>
+                        <textarea id="notificationMessage" required rows="4" placeholder="أدخل نص الإشعار"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>نوع الإشعار</label>
+                        <select id="notificationCategory">
+                            <option value="info">معلومات</option>
+                            <option value="success">نجاح</option>
+                            <option value="warning">تحذير</option>
+                            <option value="error">خطأ</option>
+                            <option value="promotion">عروض</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>إظهار اسم المرسل</label>
+                        <label class="switch">
+                            <input type="checkbox" id="showSenderName" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('sendNotificationModal')">إلغاء</button>
+                <button class="btn-primary" onclick="sendNotification()">إرسال الإشعار</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Admin Modal -->
+    <div class="modal" id="addAdminModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> إضافة مشرف جديد</h3>
+                <button class="close-modal" onclick="closeModal('addAdminModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addAdminForm">
+                    <div class="form-group">
+                        <label>اسم المشرف</label>
+                        <input type="text" id="newAdminName" required placeholder="أدخل اسم المشرف">
+                    </div>
+                    <div class="form-group">
+                        <label>البريد الإلكتروني</label>
+                        <input type="email" id="newAdminEmail" required placeholder="admin@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>اسم المستخدم</label>
+                        <input type="text" id="newAdminUsername" required placeholder="أدخل اسم المستخدم">
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="newAdminPassword" required placeholder="أدخل كلمة المرور">
+                    </div>
+                    <div class="form-group">
+                        <label>تأكيد كلمة المرور</label>
+                        <input type="password" id="newAdminConfirmPassword" required placeholder="أعد إدخال كلمة المرور">
+                    </div>
+                    <div class="form-group">
+                        <label>صلاحيات المشرف</label>
+                        <select id="newAdminRole" required>
+                            <option value="super_admin">المشرف الرئيسي</option>
+                            <option value="admin">مشرف</option>
+                            <option value="support">دعم فني</option>
+                            <option value="moderator">مراقب</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('addAdminModal')">إلغاء</button>
+                <button class="btn-primary" onclick="saveNewAdmin()">حفظ المشرف</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal" id="addUserModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user-plus"></i> إضافة مستخدم جديد</h3>
+                <button class="close-modal" onclick="closeModal('addUserModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addUserForm">
+                    <div class="form-group">
+                        <label>اسم المستخدم</label>
+                        <input type="text" id="newUserName" required placeholder="أدخل اسم المستخدم">
+                    </div>
+                    <div class="form-group">
+                        <label>رقم الهاتف</label>
+                        <input type="tel" id="newUserPhone" required placeholder="أدخل رقم الهاتف">
+                    </div>
+                    <div class="form-group">
+                        <label>كلمة المرور</label>
+                        <input type="password" id="newUserPassword" required placeholder="أدخل كلمة المرور">
+                    </div>
+                    <div class="form-group">
+                        <label>تأكيد كلمة المرور</label>
+                        <input type="password" id="newUserConfirmPassword" required placeholder="أعد إدخال كلمة المرور">
+                    </div>
+                    <div class="form-group">
+                        <label>رصيد ابتدائي (ج.س)</label>
+                        <input type="number" id="newUserBalance" value="0" min="0">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('addUserModal')">إلغاء</button>
+                <button class="btn-primary" onclick="saveNewUser()">حفظ المستخدم</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Details Modal -->
+    <div class="modal" id="orderModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>تفاصيل الطلب</h3>
+                <button class="close-modal" onclick="closeModal('orderModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="orderDetails">
+                <!-- Order details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('orderModal')">إغلاق</button>
+                <button class="btn-primary" id="processOrderBtn" onclick="processSelectedOrder()">معالجة الطلب</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Details Modal -->
+    <div class="modal" id="userModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user"></i> تفاصيل المستخدم</h3>
+                <button class="close-modal" onclick="closeModal('userModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="userDetails">
+                <!-- User details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="closeModal('userModal')">إغلاق</button>
+                <button class="btn-primary" onclick="editUserFromModal()">تعديل البيانات</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Chat Options Modal -->
+    <div class="modal" id="chatOptionsModal" style="display: none;">
+        <!-- سيتم ملؤه ديناميكياً -->
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+   <script src="admin.js"></script>
+   <script src="export.js"></script>
+
+</body>
+</html>
